@@ -1,0 +1,52 @@
+services:
+  floci:
+    image:  floci/floci:latest
+    ports:
+      - "4900:4566"
+    volumes:
+      - floci_data:/app/data
+    container_name: floci
+    environment:
+      FLOCI_STORAGE_MODE: persistent
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
+      FLOCI_BASE_URL: http://localhost:4900
+
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:latest
+    environment:
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: apppass
+      POSTGRES_DB: profilevault
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    container_name: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser -d profilevault"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped 
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: user@example.com
+      PGADMIN_DEFAULT_PASSWORD: userpass
+    ports:
+      - "4500:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+      
+
+volumes:
+  postgres_data:
+  pgadmin_data:
+  floci_data:
